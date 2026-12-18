@@ -1,0 +1,35 @@
+# Veto moderation plugin configuration. Player-facing text lives in messages.yml.
+# New keys from updates are added automatically; existing values are never overwritten.
+
+mute:
+  # Commands muted players are blocked from running (lowercase, with the leading slash).
+  blocked-commands:
+    - /msg
+    - /me
+login:
+  timeout-seconds: 2  # Maximum wait for login restriction checks.
+history:
+  # Number of punishment history entries shown per page.
+  page-size: 10
+  max-page-size: 100  # Upper limit for history results per page.
+# Send punishment notices to Discord through a webhook URL.
+webhook:
+  enabled: false
+  # Discord webhook URL. Required when enabled is true.
+  url: ''
+  timeout-seconds: 5  # Discord request timeout.
+  retry-delay-seconds: 1  # Cooldown if Discord sends no valid Retry-After header.
+bot:
+  # Send punishment notices through a bot account; the webhook takes priority when both are enabled.
+  enabled: false
+  # Discord bot token.
+  token: ''
+  startup-timeout-seconds: 30  # Maximum wait for the bot to resolve its channel.
+  channel-id: ''  # Quoted Discord text channel ID.
+  guild-id: ''    # Optional quoted Discord server ID.
+
+# Enable when a proxy hides the original client protocol.
+force-text-mode: false
+
+# Disable if your clients cannot render inline player heads in dialog buttons.
+verified-player-heads: true

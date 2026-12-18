@@ -1,0 +1,98 @@
+name: Veto
+version: '${version}'
+
+main: me.labagama.veto.Veto
+api-version: '26.3'
+load: POSTWORLD
+
+softdepend: [ViaVersion]
+
+permissions:
+  veto.*:
+    description: Grant all Veto permissions.
+    default: false
+    children:
+      veto.punishments: true
+      veto.ban: true
+      veto.tempban: true
+      veto.ipban: true
+      veto.unban: true
+      veto.mute: true
+      veto.tempmute: true
+      veto.unmute: true
+      veto.warn: true
+      veto.tempwarn: true
+      veto.unwarn: true
+      veto.kick: true
+      veto.history: true
+      veto.warnings: true
+      veto.warnings.self: true
+      veto.punish: true
+      veto.silent: true
+      veto.audit: true
+      veto.admin: true
+      veto.reload: true
+      veto.status: true
+      veto.preset.*: true
+  veto.preset.*:
+    description: Grant all preset management permissions.
+    default: false
+    children:
+      veto.preset.list: true
+      veto.preset.create: true
+      veto.preset.edit: true
+      veto.preset.delete: true
+  veto.punishments:
+    default: op
+  veto.ban:
+    default: op
+  veto.tempban:
+    default: op
+  veto.ipban:
+    default: op
+  veto.unban:
+    default: op
+  veto.mute:
+    default: op
+  veto.tempmute:
+    default: op
+  veto.unmute:
+    default: op
+  veto.unwarn:
+    default: op
+  veto.tempwarn:
+    default: op
+  veto.warn:
+    default: op
+  veto.kick:
+    default: op
+  veto.history:
+    default: op
+  veto.warnings.self:
+    default: true
+  veto.warnings:
+    default: op
+  veto.punish:
+    default: op
+  veto.silent:
+    default: op
+  veto.audit:
+    description: Receive moderation audit notices, including silent actions.
+    default: op
+  veto.admin:
+    description: Run Veto administrative commands.
+    default: op
+  veto.reload:
+    description: Reload Veto configuration and messages.
+    default: false
+  veto.status:
+    description: View Discord webhook delivery status.
+    default: op
+  veto.preset.list:
+    default: op
+  veto.preset.create:
+    default: op
+  veto.preset.edit:
+    default: op
+  veto.preset.delete:
+    default: op
