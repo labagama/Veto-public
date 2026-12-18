@@ -1,0 +1,61 @@
+name: Release Veto
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Choose release version
+        id: version
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]
+          if git show-ref --verify --quiet "refs/tags/$version" || git diff --quiet HEAD^ HEAD -- gradle.properties; then
+            version="$version-build.$GITHUB_RUN_NUMBER"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build shaded plugin
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./gradlew build --no-daemon "-Pversion=$VERSION"
+          test -s "build/libs/Veto-$VERSION.jar"
+      - uses: actions/upload-artifact@v4
+        with:
+          path: build/libs/Veto-*.jar
+          name: plugin
+          retention-days: 1
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin
+      - name: Publish JAR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          gh release create "$VERSION" "Veto-$VERSION.jar" --target "$GITHUB_SHA" \
+            --title "Veto $VERSION" --notes "Built from $GITHUB_SHA for Paper 26.3."
+
