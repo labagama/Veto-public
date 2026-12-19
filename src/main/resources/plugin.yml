@@ -1,5 +1,7 @@
 name: Veto
 version: '${version}'
+description: "Veto is a moderation plugin for Paper 26.3 and integrating the new Dialog API with compatibility for older versions too!"
+author: "labagama | dc: labagama"
 
 main: me.labagama.veto.Veto
 api-version: '26.3'
