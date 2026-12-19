@@ -17,6 +17,9 @@
 ## Custom presets and punishments section
 ![Demo](demos/demo2.gif)
 
+## Player punishment history and active warnings
+![Demo](demos/demo3.gif)
+
 ## Requirements & Installation
 
 - Paper server version 26.3
@@ -60,9 +63,6 @@
 `/moderate`, `/moderation`, and `/punish` open the Paper native Dialog moderation menu for the named online player. The actor picks an action, optional preset, duration, reason, and silent/public mode; submission runs on the server thread. Requires `veto.punish`.
 
 `veto.*` grants every permission listed above. Moderation commands default to `op`; `veto.warnings.self` defaults to `true`.
-
-## Player punishment history and active warnings
-![Demo](demos/demo3.gif)
 
 ## Configuration
 
