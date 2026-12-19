@@ -1,8 +1,5 @@
 # Veto
 
-## Banning a player with custom reason
-![Demo](demos/demo.gif)
-
 **Moderation plugin for Paper 26.3, Java 25, SQLite.**
 
 ## Features
@@ -13,6 +10,9 @@
 - Discord webhook and optional bot notifications
 - Audit log entries with mode, ID, target, reason
 - Database maintenance: stats, integrity check, wipe, forget, prune
+
+## Banning a player with custom reason
+![Demo](demos/demo.gif)
 
 ## Custom presets and punishments section
 ![Demo](demos/demo2.gif)
