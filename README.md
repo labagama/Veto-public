@@ -1,6 +1,6 @@
 # Veto
 
-![Demo](docs/demo.gif)
+![Demo](demos/demo.gif)
 
 **Moderation plugin for Paper 26.3, Java 25, SQLite.**
 
