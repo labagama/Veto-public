@@ -494,7 +494,7 @@ final class ModerationMenu {
                     value -> form(value, duration, silent, null));
             if (action.timed) screen.field("duration", text("duration"), duration,
                     value -> form(reason, value, silent, null));
-            if (action.supportsSilent() && has("veto.silent")) {
+            if (action.supportsSilentInMenu(preset) && has("veto.silent")) {
                 screen.submit(text(silent ? "silent" : "public"), true, fields ->
                         form(fields.getOrDefault("reason", reason), fields.getOrDefault("duration", duration),
                                 !silent, null));

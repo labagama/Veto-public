@@ -507,7 +507,7 @@ public final class ModerationCommands {
         var action = request.action();
         var target = request.target();
         if (!actor.hasPermission("veto.punish") || !actor.hasPermission(permission(action.label))
-                || request.silent() && (!action.supportsSilent() || !actor.hasPermission("veto.silent"))
+                || request.silent() && (!action.supportsSilentInMenu(request.preset()) || !actor.hasPermission("veto.silent"))
                 || target.awaitingFirstLogin() || !validReason(actor, request.reason())) return;
         InetAddress address = null;
         if (action == Action.KICK || action == Action.IPBAN) {
@@ -770,6 +770,10 @@ public final class ModerationCommands {
 
         boolean supportsSilent() {
             return this == BAN || this == TEMPBAN || this == IPBAN || this == UNBAN;
+        }
+
+        boolean supportsSilentInMenu(ConfigLoader.Preset preset) {
+            return supportsSilent() || preset == null && !revokes();
         }
     }
 }
