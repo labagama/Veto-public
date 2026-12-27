@@ -4,7 +4,9 @@ Veto is a moderation plugin for Paper servers. Staff can ban, mute and warn play
 
 [Download Veto on Hangar](https://hangar.papermc.io/labagama/Veto)
 
-[Watch a moderator mute a player for spamming (MP4, 12 seconds)](demos/demo.mp4)
+Watch a moderator mute a player for spamming:
+
+https://github.com/user-attachments/assets/53bac379-f861-4a4d-a796-eb02b3831121
 
 ## What staff can do
 
@@ -16,9 +18,13 @@ Veto is a moderation plugin for Paper servers. Staff can ban, mute and warn play
 - Check which warnings a player has acknowledged. If they dismiss a warning, Veto shows it again on their next login unless it expires or staff lift it.
 - Use silent mode to skip the public announcement. Staff with `veto.audit` still see the moderator's name, the reason and the punishment ID.
 
-[Browse saved presets and active punishments (MP4, 6 seconds)](demos/demo2.mp4)
+Browse saved presets and active punishments:
 
-[Review a player's history and warnings (MP4, 9 seconds)](demos/demo3.mp4)
+https://github.com/user-attachments/assets/ae949978-ae29-4867-bf5d-b6bbeb0090c2
+
+Review a player's history and warnings:
+
+https://github.com/user-attachments/assets/7dd40b5d-e71f-4d14-be19-9412788dac74
 
 ## Installing
 
