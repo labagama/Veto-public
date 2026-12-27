@@ -92,6 +92,11 @@ public final class SQLiteRepository {
         return ready.copy();
     }
 
+    public synchronized CompletableFuture<Void> drainAsync() {
+        if (closing != null) return closing.copy();
+        return CompletableFuture.runAsync(() -> {}, worker);
+    }
+
     public synchronized CompletableFuture<Void> closeAsync() {
         if (closing == null) {
             closing = new CompletableFuture<>();
@@ -274,24 +279,28 @@ public final class SQLiteRepository {
         if (type != Type.BAN && type != Type.MUTE && type != Type.WARNING) {
             return CompletableFuture.failedFuture(new IllegalArgumentException("Expected a UUID ban, mute or warning"));
         }
-        return submit(db -> {
-            try (var statement = db.prepareStatement("""
-                    SELECT uuid, last_name, last_seen_at FROM players WHERE last_name = ?1
-                    UNION ALL
-                    SELECT b.target_uuid, MIN(b.target_name), MAX(b.created_at)
-                    FROM punishments b
-                    WHERE b.type = ?2 AND b.revoked_at IS NULL
-                        AND (b.expires_at IS NULL OR b.expires_at > ?3)
-                        AND b.target_name = ?1 COLLATE NOCASE
-                        AND NOT EXISTS (SELECT 1 FROM players p WHERE p.uuid = b.target_uuid)
-                    GROUP BY b.target_uuid
-                    """)) {
-                statement.setString(1, name);
-                statement.setString(2, type.name());
-                statement.setLong(3, now);
-                return readKnownPlayers(statement);
-            }
-        });
+        return submit(db -> restrictionTargets(db, name, type, now));
+    }
+
+    // Directory cleanup preserves punishments. Issuing and lifting bans must agree on those identities.
+    private static List<KnownPlayer> restrictionTargets(Connection db, String name, Type type, long now)
+            throws SQLException {
+        try (var statement = db.prepareStatement("""
+                SELECT uuid, last_name, last_seen_at FROM players WHERE last_name = ?1
+                UNION ALL
+                SELECT b.target_uuid, MIN(b.target_name), MAX(b.created_at)
+                FROM punishments b
+                WHERE b.type = ?2 AND b.revoked_at IS NULL
+                    AND (b.expires_at IS NULL OR b.expires_at > ?3)
+                    AND b.target_name = ?1 COLLATE NOCASE
+                    AND NOT EXISTS (SELECT 1 FROM players p WHERE p.uuid = b.target_uuid)
+                GROUP BY b.target_uuid
+                """)) {
+            statement.setString(1, name);
+            statement.setString(2, type.name());
+            statement.setLong(3, now);
+            return readKnownPlayers(statement);
+        }
     }
 
     public CompletableFuture<List<KnownPlayer>> findPlayersByName(String name) {
@@ -335,8 +344,12 @@ public final class SQLiteRepository {
     public CompletableFuture<Optional<Punishment>> insertBanByName(PunishmentDraft draft, UUID connectingUuid) {
         return submit(db -> transact(db, connection -> {
             String name = draft.targetName();
-            var players = findPlayersByName(connection, name);
-            if (players.size() > 1) throw new BanTargetException(name, true);
+            var players = restrictionTargets(connection, name, Type.BAN, draft.createdAt());
+            boolean conflictingLogin = connectingUuid != null && !players.isEmpty()
+                    && !connectingUuid.equals(players.getFirst().uuid());
+            if (players.size() > 1 || conflictingLogin) {
+                throw new BanTargetException(name, true);
+            }
 
             boolean newPlayer = players.isEmpty();
             KnownPlayer player = newPlayer

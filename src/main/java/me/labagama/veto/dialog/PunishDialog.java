@@ -78,10 +78,17 @@ public final class PunishDialog implements Listener {
     static Component playerLabel(boolean enabled, UUID uuid, Component name) {
         if (!enabled) return name;
         try {
-            return Component.object(net.kyori.adventure.text.object.ObjectContents.playerHead(uuid))
-                    .append(Component.space()).append(name);
+            return PlayerHead.label(uuid, name);
         } catch (RuntimeException | LinkageError unsupported) {
             return name;
+        }
+    }
+
+    // Paper 1.21.8 lacks these classes, so only this holder may refer to them.
+    private static final class PlayerHead {
+        static Component label(UUID uuid, Component name) {
+            return Component.object(net.kyori.adventure.text.object.ObjectContents.playerHead(uuid))
+                    .append(Component.space()).append(name);
         }
     }
 

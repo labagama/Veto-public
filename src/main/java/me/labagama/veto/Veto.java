@@ -8,6 +8,7 @@ import me.labagama.veto.dialog.PunishDialog;
 import me.labagama.veto.service.DiscordBot;
 import me.labagama.veto.service.DiscordWebhook;
 import me.labagama.veto.service.PunishmentListener;
+import me.labagama.veto.service.PunishmentService;
 import me.labagama.veto.storage.SQLiteRepository;
 import me.labagama.veto.storage.SQLiteRepository.Punishment;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -17,6 +18,8 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import java.util.logging.Level;
 
@@ -34,6 +37,8 @@ public final class Veto extends JavaPlugin {
     private ModerationCommands commands;
     private DatabaseCommands databaseCommands;
     private CompletableFuture<Void> reloadTail = CompletableFuture.completedFuture(null);
+    private final CountDownLatch storageClosed = new CountDownLatch(1);
+    private final Thread shutdownHook = new Thread(this::awaitStorageClose, "Veto-SQLite-shutdown");
 
     @Override
     public void onEnable() {
@@ -48,6 +53,7 @@ public final class Veto extends JavaPlugin {
         }
 
         repository = new SQLiteRepository(directory.resolve("veto.db"), configuration.settings().legacyPresets());
+        Runtime.getRuntime().addShutdownHook(shutdownHook);
         repository.setHistoryMaxPageSize(configuration.settings().historyMaxPageSize());
         webhook = new DiscordWebhook(configuration.settings(), getLogger()::warning);
         configureDiscordBot(null, configuration);
@@ -164,6 +170,17 @@ public final class Veto extends JavaPlugin {
         getLogger().log(level, PlainTextComponentSerializer.plainText().serialize(component));
     }
 
+    // Paper calls System.exit after saving worlds. Only this JVM hook waits for SQLite.
+    private void awaitStorageClose() {
+        try {
+            if (!storageClosed.await(5, TimeUnit.SECONDS)) {
+                getLogger().warning("Timed out waiting for Veto storage to close. Some changes may not have been saved.");
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
     @Override
     public void onDisable() {
         if (dialog != null) dialog.clear();
@@ -178,7 +195,19 @@ public final class Veto extends JavaPlugin {
             webhook.shutdown();
         }
         if (repository != null) {
-            repository.closeAsync().whenComplete((ignored, failure) -> {
+            // Paper closes the plugin JAR when onDisable returns. Resolve the nested
+            // types that queued lookups and writes may still need for the first time.
+            SQLiteRepository.class.getNestMembers();
+            PunishmentService.class.getNestMembers();
+            ModerationCommands.class.getNestMembers();
+            var closing = listener == null ? repository.closeAsync() : listener.service().closeAsync();
+            closing.whenComplete((ignored, failure) -> {
+                storageClosed.countDown();
+                try {
+                    Runtime.getRuntime().removeShutdownHook(shutdownHook);
+                } catch (IllegalStateException ignoredShutdown) {
+                    // The JVM has already started running shutdown hooks.
+                }
                 if (failure != null) {
                     getLogger().log(Level.SEVERE, "Could not close Veto storage", failure);
                 }

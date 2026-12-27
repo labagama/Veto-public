@@ -21,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -125,12 +126,19 @@ public final class PunishmentService {
         return candidates.isEmpty() ? null : candidates.getFirst();
     }
 
-    public LoginDecision checkLogin(SessionKey key, Duration timeout) {
+    LoginDecision checkLogin(SessionKey key, Duration timeout) {
         return checkLogin(key, null, timeout);
     }
 
-    public LoginDecision checkLogin(SessionKey key, String name, Duration timeout) {
-        var session = new Session(normalizeAddress(key.address().getAddress()), name);
+    // Assumes a direct connection, where the socket address is also the player's address.
+    LoginDecision checkLogin(SessionKey key, String name, Duration timeout) {
+        return checkLogin(key, name, key.address().getAddress(), () -> true, timeout);
+    }
+
+    // Older Paper versions put the proxy's address in the key, so the player's address is separate.
+    public LoginDecision checkLogin(SessionKey key, String name, InetAddress address, BooleanSupplier open,
+                                    Duration timeout) {
+        var session = new Session(normalizeAddress(address), name, open);
         sessions.put(key, session);
         var loaded = ordered(() -> {
             // The attempt may have already timed out while waiting for an earlier operation.
@@ -167,8 +175,24 @@ public final class PunishmentService {
         return repository.rememberPlayer(new KnownPlayer(uuid, name, clock.millis()));
     }
 
+    public CompletableFuture<Void> closeAsync() {
+        // Offline name lookups enqueue changes when their SQLite callbacks run. Let those
+        // callbacks finish, then close storage behind every queued apply and revoke.
+        return repository.drainAsync().thenCompose(ignored -> ordered(repository::closeAsync));
+    }
+
     public void disconnect(SessionKey key) {
         sessions.remove(key);
+    }
+
+    public void markJoined(SessionKey key) {
+        Session session = sessions.get(key);
+        if (session != null) session.joined = true;
+    }
+
+    // Joined players keep their snapshot until they quit, so queued chat still sees their mute.
+    public void removeAbandonedLogins() {
+        sessions.values().removeIf(session -> !session.joined && !session.open.getAsBoolean());
     }
 
     public boolean hasSnapshot(SessionKey key) {
@@ -268,12 +292,15 @@ public final class PunishmentService {
     private static final class Session {
         private final String ip;
         private final String name;
+        private final BooleanSupplier open;
         private volatile LoginRestrictions restrictions;
+        private volatile boolean joined;
         private Punishment notifiedMute;
 
-        private Session(String ip, String name) {
+        private Session(String ip, String name, BooleanSupplier open) {
             this.ip = ip;
             this.name = name;
+            this.open = open;
         }
     }
 

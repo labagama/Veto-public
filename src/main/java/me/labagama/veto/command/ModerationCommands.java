@@ -518,7 +518,7 @@ public final class ModerationCommands {
                 return;
             }
             if (action == Action.IPBAN) {
-                address = live.getConnection().getClientAddress().getAddress();
+                address = playerAddress(live);
                 if (address == null) {
                     actor.sendMessage(messages.render("errors.address-unavailable", Map.of("player", target.name())));
                     refresh.run();
@@ -572,6 +572,12 @@ public final class ModerationCommands {
         return 1;
     }
 
+    // The connection's client address is the proxy on Paper 1.21.8 to 1.21.10.
+    private static InetAddress playerAddress(Player player) {
+        var address = player.getAddress();
+        return address == null ? null : address.getAddress();
+    }
+
     private CompletableFuture<ResolvedTarget> resolve(Target target, Action action, boolean includePending) {
         boolean ipBan = action == Action.IPBAN;
         if (target.address() != null) {
@@ -579,7 +585,7 @@ public final class ModerationCommands {
         }
         Player player = plugin.getServer().getPlayerExact(target.name());
         if (player != null) {
-            InetAddress address = ipBan ? player.getConnection().getClientAddress().getAddress() : null;
+            InetAddress address = ipBan ? playerAddress(player) : null;
             if (ipBan && address == null) {
                 return targetError("errors.address-unavailable", target.name());
             }
@@ -611,6 +617,7 @@ public final class ModerationCommands {
 
     private <T> void complete(CommandSender sender, CompletableFuture<T> operation, Consumer<T> success) {
         operation.whenComplete((result, failure) -> {
+            if (!plugin.isEnabled()) return;
             try {
                 plugin.getServer().getScheduler().runTask(plugin, () -> {
                     if (failure == null) {

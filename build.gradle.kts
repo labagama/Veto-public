@@ -10,7 +10,7 @@ repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
 }
 
-val paperApi = "io.papermc.paper:paper-api:26.3.build.+"
+val paperApi = "io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT"
 
 dependencies {
     compileOnly(paperApi)
@@ -31,6 +31,10 @@ java {
 }
 
 tasks {
+    compileJava {
+        options.release = 21
+    }
+
     test {
         useJUnitPlatform()
     }
@@ -55,7 +59,10 @@ tasks {
         // Configure the Minecraft version for our task.
         // This is the only required configuration besides applying the plugin.
         // Your plugin's jar (or shadowJar if present) will be used automatically.
-        minecraftVersion("26.3")
+        val chosenVersion = providers.gradleProperty("minecraftVersion").orNull
+        minecraftVersion(chosenVersion ?: "26.3")
+        // Opening the default world with an older server can damage it, so each chosen version gets its own folder.
+        if (chosenVersion != null) runDirectory(file("run/versions-test/$chosenVersion"))
         jvmArgs("-Xms2G", "-Xmx2G")
     }
 

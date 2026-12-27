@@ -27,7 +27,10 @@ public record PresetStore(SQLiteRepository repository) {
         return repository.submit(db -> {
             String sql = previous == null
                     ? "INSERT INTO presets(name, action, reason, duration, silent, revision, color, label) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(name) DO NOTHING"
-                    : "UPDATE presets SET name=?, action=?, reason=?, duration=?, silent=?, revision=?, color=?, label=? WHERE name=? AND revision=?";
+                    : """
+                      UPDATE presets SET name=?, action=?, reason=?, duration=?, silent=?, revision=?, color=?, label=?
+                      WHERE name=? AND revision=? AND (name=?1 OR NOT EXISTS (SELECT 1 FROM presets WHERE name=?1))
+                      """;
             try (var query = db.prepareStatement(sql)) {
                 query.setString(1, value.id());
                 query.setString(2, value.action().name());

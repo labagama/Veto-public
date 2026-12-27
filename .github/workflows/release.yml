@@ -57,5 +57,5 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           gh release create "$VERSION" "Veto-$VERSION.jar" --target "$GITHUB_SHA" \
-            --title "Veto $VERSION" --notes "Built from $GITHUB_SHA for Paper 26.3."
+            --title "Veto $VERSION" --notes "Built from $GITHUB_SHA for Paper 1.21.8 to 26.4.1."
 

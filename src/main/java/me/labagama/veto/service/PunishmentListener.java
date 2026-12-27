@@ -1,6 +1,6 @@
 package me.labagama.veto.service;
 
-import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent;
+import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import me.labagama.veto.config.ConfigLoader;
 import me.labagama.veto.config.Messages;
@@ -22,7 +22,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.net.InetSocketAddress;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
@@ -35,6 +34,8 @@ import static org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.KICK_BANNE
 import static org.bukkit.event.player.AsyncPlayerPreLoginEvent.Result.KICK_OTHER;
 
 public final class PunishmentListener implements Listener {
+    private static final Duration LOGIN_LIMIT = Duration.ofMinutes(10);
+
     private final JavaPlugin plugin;
     private final PunishmentService service;
     private MutePolicy mutePolicy;
@@ -52,7 +53,10 @@ public final class PunishmentListener implements Listener {
         this.service = new PunishmentService(repository, Clock.systemUTC(), this::afterApply, notifyDiscord);
         this.dialog = dialog;
         this.warnings = new WarningDialogs(plugin, messages, repository, dialog);
-        plugin.getServer().getScheduler().runTaskTimer(plugin, this::notifyExpiredMutes, 20L, 20L);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
+            service.removeAbandonedLogins();
+            notifyExpiredMutes();
+        }, 20L, 20L);
     }
 
     public void updateConfiguration(ConfigLoader.Loaded config) {
@@ -79,7 +83,10 @@ public final class PunishmentListener implements Listener {
         if (event.getLoginResult() != ALLOWED) {
             return;
         }
-        var decision = service.checkLogin(loginKey(event), event.getName(), loginTimeout);
+        var connection = event.getConnection();
+        long started = System.nanoTime();
+        var decision = service.checkLogin(loginKey(event), event.getName(), event.getAddress(),
+                () -> isOpen(connection, System.nanoTime() - started), loginTimeout);
         if (decision.storageUnavailable()) {
             event.disallow(KICK_OTHER, messages.render("errors.storage-unavailable", Map.of()));
         } else if (decision.ban() != null) {
@@ -102,6 +109,7 @@ public final class PunishmentListener implements Listener {
             player.kick(messages.render("errors.storage-unavailable", Map.of()));
             return;
         }
+        service.markJoined(key);
         Punishment ban = service.activeBan(key);
         if (ban != null) {
             player.kick(notice("notices.banned", ban));
@@ -119,11 +127,12 @@ public final class PunishmentListener implements Listener {
         service.disconnect(sessionKey(event.getPlayer()));
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onConnectionClose(PlayerConnectionCloseEvent event) {
-        // This also covers attempts that pass pre-login and disconnect before joining.
-        if (event.getSocketAddress() instanceof InetSocketAddress address) {
-            service.disconnect(new SessionKey(event.getPlayerUniqueId(), address));
+    static boolean isOpen(PlayerConnection connection, long ageNanos) {
+        try {
+            return connection.isConnected();
+        } catch (NoSuchMethodError unavailable) {
+            // shortcut: Paper 1.21.8 and 1.21.9 cannot report this, drop the limit when their support ends.
+            return ageNanos < LOGIN_LIMIT.toNanos();
         }
     }
 
@@ -154,6 +163,7 @@ public final class PunishmentListener implements Listener {
     }
 
     private void afterApply(Punishment punishment) {
+        if (!plugin.isEnabled()) return;
         var details = punishment.details();
         switch (details.type()) {
             case BAN, IP_BAN -> onMainThread(() -> {

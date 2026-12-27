@@ -15,6 +15,9 @@ public final class MutePolicy {
         boolean changed;
         do {
             changed = false;
+            // Vanilla Brigadier redirects are absent from Bukkit's commands.yml aliases.
+            if (labels.contains("msg")) changed |= labels.addAll(Set.of("tell", "w"));
+            if (labels.contains("minecraft:msg")) changed |= labels.addAll(Set.of("minecraft:tell", "minecraft:w"));
             for (var entry : aliases.entrySet()) {
                 for (String expansion : entry.getValue()) {
                     String command = expansion.stripLeading();

@@ -1,5 +1,6 @@
 package me.labagama.veto.command;
 
+import com.google.common.net.InetAddresses;
 import com.mojang.brigadier.LiteralMessage;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -40,7 +41,7 @@ final class CommandArguments {
             if (allowsAddress && (IPV4.matcher(token).matches()
                     || (token.indexOf(':') >= 0 && token.indexOf('%') < 0 && !token.startsWith("[")))) {
                 try {
-                    return new Target(null, InetAddress.ofLiteral(token));
+                    return new Target(null, InetAddresses.forString(token));
                 } catch (IllegalArgumentException ignored) {
                     // Invalid literals and hostnames must never reach address resolution.
                 }

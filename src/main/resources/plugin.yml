@@ -1,10 +1,10 @@
 name: Veto
 version: '${version}'
-description: "Veto is a moderation plugin for Paper 26.3 and integrating the new Dialog API with compatibility for older versions too!"
+description: "Veto is a moderation plugin for Paper with native dialog menus."
 author: "labagama | dc: labagama"
 
 main: me.labagama.veto.Veto
-api-version: '26.3'
+api-version: '1.21.8'
 load: POSTWORLD
 
 softdepend: [ViaVersion]
